@@ -413,6 +413,7 @@ mod tests {
                 aspect_ratio: "21:9".to_string(),
                 resolution: "1080p".to_string(),
                 generate_audio: Some(true),
+                keep_original_images: None,
             },
         }
     }

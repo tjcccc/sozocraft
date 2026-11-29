@@ -1,6 +1,6 @@
 # SozoCraft image, video, and PixelLab CLI for agents
 
-Use `sozocraft-cli image generate` for PNG images through the app's existing
+Use `sozocraft-cli image generate` for images through the app's existing
 image providers and configured platform. Use `sozocraft-cli video generate`
 for MP4 videos. Both run headlessly and reuse the existing Rust adapters.
 
@@ -141,10 +141,10 @@ supported ID from the table. CLI flags do not change config or desktop state.
 | Provider | Configured platform | Accepted model IDs | Reference limit |
 | --- | --- | --- | --- |
 | `nano-banana` | Gemini | `gemini-nano-banana-2.1`, `gemini-3-pro-image-preview`, `gemini-3.1-flash-image-preview`, `gemini-2.5-flash-image` | 14 for 2.1/Pro/3.1 Flash; 3 for 2.5 Flash |
-| `nano-banana` | Higgsfield | `nano_banana_2`, `nano_banana_flash`, `nano_banana` | 8 |
+| `nano-banana` | Higgsfield | `nano_banana_2_1`, `nano_banana_2`, `nano_banana_flash`, `nano_banana` | 14 for 2.1; 8 for the others |
 | `gpt-image` | OpenAI | `gpt-image-2.6-flare`, `gpt-image-2.6-sunburst`, `gpt-image-2.5-flare`, `gpt-image-2.5-sunburst` | 16 |
 | `gpt-image` | OpenRouter | `openai/gpt-image-2.6-flare`, `openai/gpt-image-2.6-sunburst`, `openai/gpt-image-2.5-flare`, `openai/gpt-image-2.5-sunburst` | 16 |
-| `gpt-image` | Higgsfield | `gpt_image_2_5_flare`, `gpt_image_2_5_sunburst` | 16 |
+| `gpt-image` | Higgsfield | `gpt_image_2_6_flare`, `gpt_image_2_6` (Sunburst), `gpt_image_2_5_flare`, `gpt_image_2_5_sunburst` | 16 |
 | `grok-imagine` | xAI | `grok-imagine-image-2.0` | 5 |
 | `grok-imagine` | Higgsfield | `grok_image` | 5 |
 | `experimental` | OpenRouter (always) | `meta/muse-image` | 10 |
@@ -168,10 +168,15 @@ Optional image flags are checked against the selected model:
   OpenRouter's `openai/...` IDs use aspect ratio and reject size. xAI accepts
   `1k/2k`; Higgsfield accepts `1k/2k/4k` except `nano_banana` and `grok_image`.
 - `--quality`: GPT `auto/low/medium/high/xhigh/max`.
-  Higgsfield GPT excludes `auto`. xAI accepts `auto/low/medium`;
+  Higgsfield GPT Image 2.5 excludes `auto`. xAI accepts `auto/low/medium`;
   Higgsfield Grok accepts `std/pro`. Nano Banana has no quality flag.
 - `--thinking-level`: `minimal/high` for Gemini 3.1 Flash;
-  `minimal/medium/high` for Nano Banana 2.1. Rejected for other models.
+  `minimal/medium/high` for Nano Banana 2.1 on Gemini and Higgsfield. Rejected
+  for other models.
+- `--output-format`: `png` by default. Choose `gif` with GPT Image 2.6 Flare or
+  Sunburst on OpenAI or Higgsfield, optionally with still references. GIFs use
+  provider defaults for frame count and timing. For Higgsfield GIFs, omit
+  `--aspect-ratio` and `--size` to use its default frame size.
 - `experimental` (`meta/muse-image`): `--aspect-ratio` accepts
   `auto 1:1 2:3 3:2 3:4 4:3 9:16 16:9 21:9 9:21`; `--size`, `--quality`, and
   `--thinking-level` are rejected. Requests go to OpenRouter's
@@ -191,12 +196,14 @@ Optional image flags are checked against the selected model:
 Omitted image options are left to the provider's defaults; temporary desktop
 generation controls are not loaded. Unsupported options fail before generation.
 
-An explicit `--output` must be a new `.png` file. Otherwise, image output uses
+An explicit `--output` must be a new file with the selected format's extension.
+Otherwise, image output uses
 the desktop filename template with its image provider/model naming (for example,
 `gemini` and `nano-banana-2`), `{id}=001`, a six-character local batch ID, and
-`{extension}=png`. Date folders and collision suffixes follow that template.
+`{extension}=png` or `gif`. Date folders and collision suffixes follow that template.
 Output parent/write access is checked before the provider call. Generated PNG
-or JPEG data is decoded and re-encoded to PNG before atomic publication.
+or JPEG data is decoded and re-encoded to PNG before atomic publication. GIF
+responses are validated and published byte-for-byte to preserve animation.
 If the provider returns additional images, all are saved: default names use
 successive IDs, and explicit names add `_002`, `_003`, etc. Existing files and
 symlinks are never overwritten. No desktop history, PNG metadata, sidecars,
@@ -434,6 +441,11 @@ video/audio reference inputs are not CLI options in this workflow.
 
 `--generate-audio true|false` controls audio for Seedance/Grok. Omission keeps
 the adapter/provider default. Google models reject this flag.
+
+`--keep-original-images true|false` applies to Seedance references and
+start/end frames on both platforms. The CLI defaults to `true` and uploads the
+original bytes. Set it to `false` to apply the desktop app's default image
+optimization.
 
 ```bash
 sozocraft-cli video generate \

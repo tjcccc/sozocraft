@@ -79,6 +79,13 @@ The current design uses:
   Experimental uses a monochrome flask mark and starts with a Model select, since
   it hosts trial models from several providers; its other controls follow the
   selected model.
+- GPT Image 2.6 Flare and Sunburst on OpenAI and Higgsfield expose an Output
+  Format control with PNG selected by default and Animated GIF available.
+  Higgsfield GIFs use the provider's default frame size and hide the still-image
+  sizing controls.
+- Higgsfield lists Nano Banana 2.1, Nano Banana 2, Nano Banana Pro, and Nano
+  Banana in that order. Nano Banana 2.1 exposes the Thinking selector, 1K–4K
+  resolution, and up to 14 image references.
 - Settings > Platforms lists shared connections (OpenRouter, Higgsfield CLI).
   Providers that use a shared platform show a short note pointing to it instead
   of repeating key, base URL, proxy, and timeout fields.
@@ -97,6 +104,8 @@ The current design uses:
 - Video mode uses one wrapping Input Images field whose count limit follows the
   active provider. Its output panel uses native video playback and keeps video
   history separate from image history.
+- Seedance shows a **Keep original images** switch above Input Images. It starts
+  off and applies to every uploaded image role on both Seedance routes.
 - Expanded video history rows for unfinished Higgsfield jobs with a stored job ID
   show a small secondary Resume button below any error or stop detail. The
   button is hidden while that job is queued or running.

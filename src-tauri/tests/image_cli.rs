@@ -75,7 +75,6 @@ fn higgsfield_gpt_image_migrates_legacy_default_and_rejects_other_versions() {
 
     for model in [
         "gpt_image_2",
-        "gpt_image_2_6_flare",
         "gpt-image-2.6-flare",
         "openai/gpt-image-2.6-sunburst",
     ] {
@@ -95,7 +94,42 @@ fn higgsfield_gpt_image_migrates_legacy_default_and_rejects_other_versions() {
     assert_eq!(events(&output)[0]["model"], "gpt_image_2_5_sunburst");
 }
 
-fn mock_provider(response: String) -> (String, thread::JoinHandle<String>) {
+#[test]
+fn higgsfield_nano_banana_2_1_loads_as_the_saved_model_and_validates_references() {
+    let workspace = Workspace::new(
+        "[app]\ndefault_provider='nano-banana'\n[gemini]\napi_platform='higgsfield'\ndefault_model='nano_banana_2_1'\n",
+    );
+    image::RgbaImage::new(2, 3)
+        .save(workspace.0.join("reference.png"))
+        .unwrap();
+    let mut args = vec![
+        "--prompt",
+        "A panoramic sprite",
+        "--aspect-ratio",
+        "8:1",
+        "--size",
+        "4k",
+        "--thinking-level",
+        "high",
+        "--dry-run",
+    ];
+    for _ in 0..14 {
+        args.extend(["--reference", "reference.png"]);
+    }
+    let result = workspace.run(&args);
+    assert!(result.status.success(), "{:?}", events(&result));
+    let value = &events(&result)[0];
+    assert_eq!(value["model"], "nano_banana_2_1");
+    assert_eq!(value["platform"], "higgsfield");
+    assert_eq!(value["inputImageCount"], 14);
+
+    args.extend(["--reference", "reference.png"]);
+    assert_eq!(workspace.run(&args).status.code(), Some(1));
+}
+
+fn mock_provider(
+    response: impl AsRef<[u8]> + Send + 'static,
+) -> (String, thread::JoinHandle<String>) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = format!("http://{}", listener.local_addr().unwrap());
     listener.set_nonblocking(true).unwrap();
@@ -132,7 +166,7 @@ fn mock_provider(response: String) -> (String, thread::JoinHandle<String>) {
                             .strip_prefix("content-length: ")
                             .map(str::to_string)
                     })
-                    .unwrap()
+                    .unwrap_or("0".to_string())
                     .parse()
                     .unwrap();
                 if bytes.len() >= offset + 4 + length {
@@ -140,10 +174,151 @@ fn mock_provider(response: String) -> (String, thread::JoinHandle<String>) {
                 }
             }
         }
-        write!(stream, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}", response.len(), response).unwrap();
+        let response = response.as_ref();
+        write!(stream, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", response.len()).unwrap();
+        stream.write_all(response).unwrap();
         String::from_utf8_lossy(&bytes).into_owned()
     });
     (address, handle)
+}
+
+fn sample_gif() -> Vec<u8> {
+    use image::{codecs::gif::GifEncoder, Frame, Rgba, RgbaImage};
+
+    let mut gif = Vec::new();
+    {
+        let mut encoder = GifEncoder::new(&mut gif);
+        for color in [[0, 0, 0, 255], [255, 255, 255, 255]] {
+            encoder
+                .encode_frame(Frame::new(RgbaImage::from_pixel(2, 3, Rgba(color))))
+                .unwrap();
+        }
+    }
+    gif
+}
+
+#[test]
+fn openai_gif_generation_and_edits_publish_original_animation_bytes() {
+    let gif = sample_gif();
+    let body = json!({"data":[{"b64_json":general_purpose::STANDARD.encode(&gif)}]});
+    for (model, editing) in [
+        ("gpt-image-2.6-flare", false),
+        ("gpt-image-2.6-sunburst", true),
+    ] {
+        let (endpoint, server) = mock_provider(body.to_string());
+        let workspace = Workspace::new(&format!(
+            "[openai]\napi_key='test-only-key'\nbase_url='{endpoint}'\nproxy_enabled=false\n"
+        ));
+        let mut args = vec![
+            "--model",
+            model,
+            "--prompt",
+            "Loop a pixel sprite",
+            "--output-format",
+            "gif",
+            "--output",
+            "images/sprite.gif",
+        ];
+        if editing {
+            image::RgbaImage::new(2, 3)
+                .save(workspace.0.join("reference.png"))
+                .unwrap();
+            args.extend(["--reference", "reference.png"]);
+        }
+        let output = workspace.run(&args);
+        let events = events(&output);
+        assert!(output.status.success(), "{events:?}");
+        assert_eq!(events[1]["width"], 2);
+        assert_eq!(events[1]["height"], 3);
+        assert_eq!(
+            fs::read(workspace.0.join("images/sprite.gif")).unwrap(),
+            gif
+        );
+        let request = server.join().unwrap();
+        if editing {
+            assert!(request.starts_with("POST /images/edits "));
+            assert!(request.contains("name=\"output_format\"\r\n\r\ngif"));
+            assert!(request.contains("name=\"image[]\""));
+        } else {
+            assert!(request.starts_with("POST /images/generations "));
+            assert!(request.contains("\"output_format\":\"gif\""));
+        }
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn higgsfield_gpt_image_2_6_downloads_the_requested_gif() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let gif = sample_gif();
+    for model in ["gpt_image_2_6_flare", "gpt_image_2_6"] {
+        let (endpoint, server) = mock_provider(gif.clone());
+        let workspace = Workspace::new("");
+        let executable = workspace.0.join("higgsfield");
+        fs::write(
+            &executable,
+            format!("#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$HOME/flags.txt\"\nprintf '%s\\n' '{{\"result_url\":\"{endpoint}/loop.gif\"}}'\n"),
+        ).unwrap();
+        fs::set_permissions(&executable, fs::Permissions::from_mode(0o700)).unwrap();
+        fs::write(
+            workspace.0.join(".sozocraft/config.toml"),
+            format!("[openai]\napi_platform='higgsfield'\n[higgsfield]\ncli_path='{}'\nproxy_enabled=false\n", executable.display()),
+        ).unwrap();
+        let output = workspace.run(&[
+            "--model",
+            model,
+            "--prompt",
+            "Loop a sprite",
+            "--output-format",
+            "gif",
+            "--output",
+            "sprite.gif",
+        ]);
+        assert!(output.status.success(), "{model}: {:?}", events(&output));
+        assert_eq!(fs::read(workspace.0.join("sprite.gif")).unwrap(), gif);
+        let flags = fs::read_to_string(workspace.0.join("flags.txt")).unwrap();
+        assert!(flags.starts_with(&format!("generate\ncreate\n{model}\n")));
+        assert!(flags.contains("--output_format\ngif\n"));
+        assert!(!flags.contains("--variant"));
+        assert!(server.join().unwrap().starts_with("GET /loop.gif "));
+
+        let output = workspace.run(&[
+            "--model",
+            model,
+            "--prompt",
+            "Loop a sprite",
+            "--output-format",
+            "gif",
+            "--size",
+            "2k",
+            "--dry-run",
+        ]);
+        assert_eq!(output.status.code(), Some(1));
+    }
+}
+
+#[test]
+fn gif_dry_run_rejects_unsupported_models_and_wrong_output_extension() {
+    let workspace = Workspace::new("");
+    for (model, output) in [
+        ("gemini-nano-banana-2.1", "sprite.gif"),
+        ("gpt-image-2.5-flare", "sprite.gif"),
+        ("gpt-image-2.6-flare", "sprite.png"),
+    ] {
+        let result = workspace.run(&[
+            "--model",
+            model,
+            "--prompt",
+            "Loop a sprite",
+            "--output-format",
+            "gif",
+            "--output",
+            output,
+            "--dry-run",
+        ]);
+        assert_eq!(result.status.code(), Some(1), "{model} {output}");
+    }
 }
 
 #[test]

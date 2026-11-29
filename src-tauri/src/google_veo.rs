@@ -461,6 +461,7 @@ mod tests {
                 aspect_ratio: "16:9".to_string(),
                 resolution: "720p".to_string(),
                 generate_audio: None,
+                keep_original_images: None,
             },
         }
     }

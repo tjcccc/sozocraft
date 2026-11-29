@@ -378,6 +378,11 @@ CLI-reported model options. The app forwards its configured provider proxy to
 the CLI process, saves returned result images locally, and keeps generated PNG
 metadata compatible with the rest of the output workflow.
 
+On Higgsfield, **Nano Banana 2.1** (`nano_banana_2_1`) supports still images
+at 1K, 2K, and 4K, up to 14 image references, wide and tall aspect ratios,
+and `minimal`, `medium`, or `high` thinking. The other Nano Banana models
+and the platform's existing default remain available.
+
 Before provider requests, SozoCraft optimizes large PNG/JPEG reference images
 into high-quality JPEGs when the image has no alpha channel. The default keeps a
 maximum long edge of 1600 px and JPEG quality 85, which reduces upload size and
@@ -427,11 +432,11 @@ OpenAI-compatible Image API endpoints, SozoCraft sends reference-image runs to
 `/images/edits` as multipart `image[]` inputs. OpenRouter models
 use the dedicated Image API described below.
 
-On Higgsfield, the GPT-Image tab offers GPT Image 2.5 Flare (default) and
-Sunburst. SozoCraft calls `gpt_image_2_5` with `--variant flare` or
-`--variant sunburst`, CLI-supported ratios, 1K/2K/4K resolution, and quality
-from `low` through `max`. See the
-[official CLI model schemas](https://github.com/higgsfield-ai/cli/blob/main/MODELS.md).
+On Higgsfield, the GPT-Image tab offers 2.6 Flare (`gpt_image_2_6_flare`) and
+2.6 Sunburst (`gpt_image_2_6`) alongside both 2.5 variants. The 2.6 models
+support PNG and animated GIF output. PNG supports 1K, 2K, and 4K resolution.
+Existing 2.5 defaults still load as before. See the
+[Higgsfield CLI model catalog](https://github.com/higgsfield-ai/skills/blob/main/higgsfield-generate/references/model-catalog.md).
 
 OpenRouter offers both 2.6 and both 2.5 variants through its dedicated JSON
 `/api/v1/images` endpoint. SozoCraft sends aspect ratios, quality through
@@ -527,6 +532,11 @@ or keyboard-focus menu can assign Start frame for every provider plus End frame
 for Seedance and Veo. Reference thumbnails remain unlabelled; explicit Start and
 End assignments receive compact badges. Start/end-frame pairs and reference
 workflows stay mutually exclusive.
+
+In Video mode, enable **Keep original images** on the **Seedance** tab to
+send the selected reference images and start/end frames without resizing or
+re-encoding them. The switch is off by default and works with Volcengine Ark
+and Higgsfield CLI.
 
 Seedance can use Volcengine Ark directly or route through the authenticated
 Higgsfield CLI. The Settings view persists both the Seedance API platform and
@@ -625,9 +635,14 @@ are not persisted in the metadata.
 
 ## Output Metadata
 
-Generated images are always saved as PNG files. Non-PNG provider responses are
-converted before writing so SozoCraft can embed stable UTF-8 PNG `iTXt`
-metadata:
+Generated images default to PNG. GPT Image 2.6 Flare and Sunburst offer
+**Output Format → Animated GIF** on OpenAI and Higgsfield for prompts with or
+without still references. The app saves the animation bytes as `.gif` and
+shows the animation in image previews. GIFs use provider defaults for frame
+count and timing. Higgsfield also uses its default frame size. Prompts remain
+available in app history.
+
+PNG outputs embed UTF-8 `iTXt` metadata:
 
 - `prompt`: final rendered prompt sent to the image model
 - `sozocraft`: JSON metadata with `schemaVersion`, `promptSnapshot`,

@@ -1,4 +1,10 @@
-use crate::{local_config, models::GenerationRequest};
+use crate::{
+    local_config,
+    models::{
+        is_higgsfield_gpt_image_2_6, GenerationRequest, ImageOutputFormat, GPT_IMAGE_QUALITIES,
+        HIGGSFIELD_NANO_BANANA_2_1,
+    },
+};
 use base64::{engine::general_purpose, Engine as _};
 use reqwest::{Client, Proxy};
 use serde::Serialize;
@@ -68,6 +74,10 @@ impl Drop for TempReferenceFiles {
 
 const HIGGSFIELD_NANO_ASPECT_RATIOS: &[&str] = &[
     "auto", "1:1", "3:2", "2:3", "4:3", "3:4", "4:5", "5:4", "9:16", "16:9", "21:9",
+];
+const NANO_BANANA_2_1_ASPECT_RATIOS: &[&str] = &[
+    "auto", "1:1", "3:2", "2:3", "4:3", "3:4", "4:5", "5:4", "9:16", "16:9", "21:9",
+    "4:1", "1:4", "8:1", "1:8",
 ];
 const HIGGSFIELD_GROK_ASPECT_RATIOS: &[&str] = &["1:1", "4:3", "3:4", "16:9", "9:16"];
 const HIGGSFIELD_CREATE_ATTEMPTS: u32 = 3;
@@ -272,6 +282,8 @@ fn image_extension(bytes: &[u8]) -> &'static str {
         "png"
     } else if bytes.starts_with(b"\xff\xd8\xff") {
         "jpg"
+    } else if bytes.starts_with(b"GIF89a") || bytes.starts_with(b"GIF87a") {
+        "gif"
     } else if bytes.len() >= 12 && &bytes[..4] == b"RIFF" && &bytes[8..12] == b"WEBP" {
         "webp"
     } else {
@@ -296,22 +308,35 @@ fn build_generate_args(
         cli_string_value(request.prompt.trim()),
     ];
 
-    if let Some(aspect_ratio) = clean_option(request.options.aspect_ratio.as_deref()) {
-        if !aspect_ratio.eq_ignore_ascii_case("auto") {
-            args.extend(["--aspect_ratio".to_string(), aspect_ratio.to_string()]);
+    let gpt_image_2_6 = is_higgsfield_gpt_image_2_6(&request.model);
+    if gpt_image_2_6 && request.options.output_format() == ImageOutputFormat::Gif {
+        args.extend(["--output_format".to_string(), "gif".to_string()]);
+    } else {
+        if let Some(aspect_ratio) = clean_option(request.options.aspect_ratio.as_deref()) {
+            if !aspect_ratio.eq_ignore_ascii_case("auto") {
+                args.extend(["--aspect_ratio".to_string(), aspect_ratio.to_string()]);
+            }
+        }
+
+        if let Some(resolution) = clean_option(request.options.image_size.as_deref()) {
+            if model_accepts_resolution(&request.model) {
+                args.extend(["--resolution".to_string(), resolution.to_ascii_lowercase()]);
+            }
         }
     }
 
-    if let Some(resolution) = clean_option(request.options.image_size.as_deref()) {
-        if model_accepts_resolution(&request.model) {
-            args.extend(["--resolution".to_string(), resolution.to_ascii_lowercase()]);
-        }
-    }
-
-    if let Some(variant) = gpt_image_2_5_variant(&request.model) {
+    let variant = gpt_image_2_5_variant(&request.model);
+    if let Some(variant) = variant {
         args.extend(["--variant".to_string(), variant.to_string()]);
+    }
+    if gpt_image_2_6 || variant.is_some() {
+        let qualities = if gpt_image_2_6 {
+            GPT_IMAGE_QUALITIES
+        } else {
+            &GPT_IMAGE_QUALITIES[1..]
+        };
         if let Some(quality) = clean_option(request.options.quality.as_deref()) {
-            if crate::models::GPT_IMAGE_QUALITIES[1..].contains(&quality) {
+            if qualities.contains(&quality) {
                 args.extend(["--quality".to_string(), quality.to_string()]);
             }
         }
@@ -322,6 +347,12 @@ fn build_generate_args(
             if ["std", "pro"].contains(&mode) {
                 args.extend(["--mode".to_string(), mode.to_string()]);
             }
+        }
+    }
+
+    if request.model == HIGGSFIELD_NANO_BANANA_2_1 {
+        if let Some(level) = clean_option(request.options.thinking_level.as_deref()) {
+            args.extend(["--thinking_level".to_string(), level.to_string()]);
         }
     }
 
@@ -344,6 +375,25 @@ fn build_generate_args(
 }
 
 pub(crate) fn validate_request_options(request: &GenerationRequest) -> Result<(), String> {
+    if request.model == HIGGSFIELD_NANO_BANANA_2_1 {
+        if clean_option(request.options.image_size.as_deref())
+            .is_some_and(|size| !["1k", "2k", "4k"].contains(&size))
+        {
+            return Err("Higgsfield Nano Banana 2.1 resolution must be 1k, 2k, or 4k.".to_string());
+        }
+        if clean_option(request.options.thinking_level.as_deref())
+            .is_some_and(|level| !["minimal", "medium", "high"].contains(&level))
+        {
+            return Err("Higgsfield Nano Banana 2.1 thinking level must be minimal, medium, or high.".to_string());
+        }
+    }
+    if is_higgsfield_gpt_image_2_6(&request.model)
+        && request.options.output_format() == ImageOutputFormat::Gif
+        && (clean_option(request.options.aspect_ratio.as_deref()).is_some()
+            || clean_option(request.options.image_size.as_deref()).is_some())
+    {
+        return Err("Higgsfield GIF output uses the default frame size. Omit aspect ratio and image size.".to_string());
+    }
     let Some(aspect_ratio) = clean_option(request.options.aspect_ratio.as_deref()) else {
         return Ok(());
     };
@@ -367,6 +417,7 @@ pub(crate) fn validate_request_options(request: &GenerationRequest) -> Result<()
 
 fn supported_cli_aspect_ratios(model: &str) -> Option<&'static [&'static str]> {
     match model {
+        HIGGSFIELD_NANO_BANANA_2_1 => Some(NANO_BANANA_2_1_ASPECT_RATIOS),
         "nano_banana_2" | "nano_banana_flash" | "nano_banana" => {
             Some(HIGGSFIELD_NANO_ASPECT_RATIOS)
         }
@@ -374,6 +425,9 @@ fn supported_cli_aspect_ratios(model: &str) -> Option<&'static [&'static str]> {
             "auto", "1:1", "3:2", "2:3", "4:3", "3:4", "16:9", "9:16", "21:9", "27:16", "16:27",
             "9:8", "8:9", "4:5", "5:4",
         ]),
+        "gpt_image_2_6_flare" | "gpt_image_2_6" => {
+            Some(&["auto", "1:1", "3:2", "2:3", "4:3", "3:4", "16:9", "9:16"])
+        }
         "grok_image" => Some(HIGGSFIELD_GROK_ASPECT_RATIOS),
         _ => None,
     }
@@ -381,11 +435,14 @@ fn supported_cli_aspect_ratios(model: &str) -> Option<&'static [&'static str]> {
 
 fn higgsfield_model_label(model: &str) -> &'static str {
     match model {
+        HIGGSFIELD_NANO_BANANA_2_1 => "Nano Banana 2.1",
         "nano_banana_2" => "Nano Banana Pro",
         "nano_banana_flash" => "Nano Banana 2",
         "nano_banana" => "Nano Banana",
         "gpt_image_2_5_flare" => "GPT Image 2.5 Flare",
         "gpt_image_2_5_sunburst" => "GPT Image 2.5 Sunburst",
+        "gpt_image_2_6_flare" => "GPT Image 2.6 Flare",
+        "gpt_image_2_6" => "GPT Image 2.6 Sunburst",
         "grok_image" => "Grok Imagine",
         _ => "this model",
     }
@@ -400,7 +457,8 @@ fn gpt_image_2_5_variant(model: &str) -> Option<&'static str> {
 }
 
 fn model_accepts_resolution(model: &str) -> bool {
-    matches!(model, "nano_banana_2" | "nano_banana_flash")
+    matches!(model, HIGGSFIELD_NANO_BANANA_2_1 | "nano_banana_2" | "nano_banana_flash")
+        || is_higgsfield_gpt_image_2_6(model)
         || gpt_image_2_5_variant(model).is_some()
 }
 
@@ -1019,6 +1077,23 @@ mod tests {
     }
 
     #[test]
+    fn gpt_image_2_6_png_passes_still_image_options_without_a_variant() {
+        let mut request = request("gpt-image", "gpt_image_2_6_flare", 1);
+        request.options.aspect_ratio = Some("16:9".to_string());
+        request.options.quality = Some("auto".to_string());
+        assert!(request.validate().is_ok());
+        assert!(validate_request_options(&request).is_ok());
+
+        let args = build_generate_args(&request, &[], 180, false);
+        assert_eq!(args[2], "gpt_image_2_6_flare");
+        assert_eq!(flag_value(&args, "--variant"), None);
+        assert_eq!(flag_value(&args, "--output_format"), None);
+        assert!(contains_pair(&args, "--aspect_ratio", "16:9"));
+        assert!(contains_pair(&args, "--resolution", "2k"));
+        assert!(contains_pair(&args, "--quality", "auto"));
+    }
+
+    #[test]
     fn grok_args_map_quality_to_mode() {
         let mut request = request("grok-imagine", "grok_image", 1);
         request.options.quality = Some("pro".to_string());
@@ -1026,6 +1101,24 @@ mod tests {
 
         assert!(contains_pair(&args, "--mode", "pro"));
         assert!(!args.contains(&"--resolution".to_string()));
+    }
+
+    #[test]
+    fn nano_banana_2_1_passes_its_verified_cli_options() {
+        let mut request = request("nano-banana", "nano_banana_2_1", 1);
+        request.options.aspect_ratio = Some("8:1".to_string());
+        request.options.image_size = Some("4k".to_string());
+        request.options.thinking_level = Some("medium".to_string());
+        assert!(validate_request_options(&request).is_ok());
+
+        let args = build_generate_args(&request, &[], 180, false);
+        assert_eq!(args[2], "nano_banana_2_1");
+        assert!(contains_pair(&args, "--aspect_ratio", "8:1"));
+        assert!(contains_pair(&args, "--resolution", "4k"));
+        assert!(contains_pair(&args, "--thinking_level", "medium"));
+
+        request.options.thinking_level = Some("low".to_string());
+        assert!(validate_request_options(&request).is_err());
     }
 
     #[test]
@@ -1206,6 +1299,7 @@ mod tests {
                 thinking_level: None,
                 quality: Some("high".to_string()),
                 unlimited: None,
+                output_format: None,
             },
             base_url: None,
         }

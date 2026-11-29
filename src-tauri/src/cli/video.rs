@@ -7,7 +7,10 @@ use super::{
 };
 use crate::{
     file_access, local_config,
-    models::{AppSettings, VideoGenerationOptions, VideoGenerationRequest, VideoInputMode},
+    models::{
+        AppSettings, VideoGenerationOptions, VideoGenerationRequest, VideoInputMode, VideoProvider,
+    },
+    reference_image_cache,
     video_provider::{self, PollStatus, ProviderClient},
 };
 #[cfg(test)]
@@ -56,14 +59,14 @@ impl Client {
 
 pub(super) async fn execute(command: Command) -> Result<(), String> {
     // Validate local inputs before retrieving credentials or making any paid request.
-    let request = if let Command::Generate(options) = &command {
+    let mut request = if let Command::Generate(options) = &command {
         Some(build_request(options)?)
     } else {
         None
     };
-    if let (Command::Generate(options), Some(request)) = (&command, &request) {
+    if let (Command::Generate(options), Some(request)) = (&command, &mut request) {
         if options.dry_run {
-            let mut settings = if request.provider == crate::models::VideoProvider::Seedance {
+            let mut settings = if request.provider == VideoProvider::Seedance {
                 local_config::load_settings(AppSettings::default())
             } else {
                 AppSettings::default()
@@ -82,6 +85,9 @@ pub(super) async fn execute(command: Command) -> Result<(), String> {
                 "options": request.options, "inputImageCount": request.reference_images.as_ref().map_or(0, Vec::len)
                     + usize::from(request.starting_image.is_some()) + usize::from(request.ending_image.is_some()),
             }));
+        }
+        if request.provider == VideoProvider::Seedance {
+            reference_image_cache::optimize_video_input_images(request)?;
         }
     }
     let (model, platform) = match &command {
@@ -259,9 +265,10 @@ fn build_request(options: &Generate) -> Result<VideoGenerationRequest, String> {
     } else {
         VideoInputMode::Text
     };
+    let provider = video_models::provider(&options.model)?;
     let request = VideoGenerationRequest {
         task_id: None,
-        provider: video_models::provider(&options.model)?,
+        provider,
         model: options.model.clone(),
         prompt,
         prompt_snapshot: None,
@@ -280,6 +287,9 @@ fn build_request(options: &Generate) -> Result<VideoGenerationRequest, String> {
             aspect_ratio: options.aspect_ratio.clone(),
             resolution: options.resolution.clone(),
             generate_audio: options.audio,
+            keep_original_images: options
+                .keep_original_images
+                .or((provider == VideoProvider::Seedance).then_some(true)),
         },
     };
     request.validate()?;

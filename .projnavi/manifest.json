@@ -1,7 +1,7 @@
 {
   "version": 1,
   "projnaviVersion": "0.5.0",
-  "generatedAt": "2026-11-22T12:58:30.710Z",
+  "generatedAt": "2026-11-29T05:34:25.253Z",
   "root": ".",
   "files": {
     "AGENTS.md": {
@@ -15,22 +15,22 @@
       "category": "docs"
     },
     "DEVLOG.md": {
-      "hash": "a546cfc2c3e4aaac79a89a6e5f1173af90e4e49e3d70b9965d8afadbfa28bf44",
-      "size": 51453,
+      "hash": "2786241f629e69a9d870d5b8508d347607149eee3bbfc9005927a9cd770d2644",
+      "size": 52318,
       "category": "docs"
     },
     "docs/agent-cli.md": {
-      "hash": "7c772a26e9e5deaef22b65ba3e54f61dd34c83dcd81a2a39ea5acb980ca86811",
-      "size": 35320,
+      "hash": "a966d16ae3fd3a2f263281afc201c4eebab94b8c4a9eab9aaf0e0f461818c498",
+      "size": 36104,
       "category": "docs"
     },
     "docs/architecture.md": {
-      "hash": "9aaf6bf9f857e2a6e6f87881be9d11eb616736bf5eae794069041723894b26d4",
-      "size": 10837,
+      "hash": "c0f81e837fbe044be4a1fd065411f5b62b3b137221b9d3a37c510d6a4eefdef9",
+      "size": 10945,
       "category": "docs"
     },
     "package.json": {
-      "hash": "b5a491bba658697ea53294932bc2cf6d7d7104d555d5912990a418eff92477b8",
+      "hash": "71d6ed900a44bd221945b7611510438076d8dfebf718a4db7a33067137ec9594",
       "size": 1316,
       "category": "config"
     },
@@ -45,8 +45,8 @@
       "category": "config"
     },
     "README.md": {
-      "hash": "96c0cd0b1285ffb02b7144a817aa9f2923c4882c3c03a5e696421bb47fc72933",
-      "size": 32094,
+      "hash": "4e2d7cac812f51e001117046b87384acaced50fae5cf11beb2b7c2bc2118e784",
+      "size": 32982,
       "category": "docs"
     },
     "scripts/install-cli.mjs": {
@@ -55,8 +55,8 @@
       "category": "source"
     },
     "spec/ui.md": {
-      "hash": "d06e37fa94bc195335dde71ff811cec6b9488cb1d9d0f8468d4871ea4495daa8",
-      "size": 9617,
+      "hash": "8c470ab89f9766c674ccdbd50b6f6b1efea00a21845e1375dfdf279d20102d6d",
+      "size": 10222,
       "category": "docs"
     },
     "src-tauri/capabilities/default.json": {
@@ -70,7 +70,7 @@
       "category": "source"
     },
     "src-tauri/tauri.conf.json": {
-      "hash": "12eaa88dde2533821f0056e788ddb4f8f59a8120a660819c78ab276194768c37",
+      "hash": "b2843766c8c76f17ed52295932c72538d967bd0685fd91339830df4d39409e3a",
       "size": 1636,
       "category": "source"
     },
@@ -80,8 +80,8 @@
       "category": "test"
     },
     "src-tauri/tests/image_cli.rs": {
-      "hash": "f01ba715422d1276c4e615e7420b4d05dbb3ac4708c9e7dabf57a0c745a093de",
-      "size": 12873,
+      "hash": "0bcc4c437fcd89bd046ce619f405cfb37e3e053820967441c9817406d179271f",
+      "size": 18807,
       "category": "test"
     },
     "src-tauri/tests/pixellab_cli.rs": {
@@ -90,8 +90,8 @@
       "category": "test"
     },
     "src-tauri/tests/video_cli.rs": {
-      "hash": "5720f8b6e8cf42900750fcfa123f0227e400eadf9d76d1d76d09afa19a417de2",
-      "size": 12097,
+      "hash": "257a7f60ebc497b8d2a81565a0463b8d9c50b59cf38830f01a651718149b075b",
+      "size": 14298,
       "category": "test"
     },
     "src/api.ts": {
@@ -110,8 +110,8 @@
       "category": "source"
     },
     "src/components/GenerationPanel.tsx": {
-      "hash": "7d5fc7f2c81d4121442ca4187db815c914523fd25bda022d44e95b77b2589d18",
-      "size": 10159,
+      "hash": "ea8ca9c4d52ac135a649dfbadd871f4ebbf14a5b2a4749d4f0afc505f73bdfb8",
+      "size": 10820,
       "category": "source"
     },
     "src/components/ImageLightbox.tsx": {
@@ -170,13 +170,13 @@
       "category": "source"
     },
     "src/components/VideoGenerationPanel.test.tsx": {
-      "hash": "1b35b029044fc8f16feda2d145bafc071737e6363387a782caa021e5c4926032",
-      "size": 7555,
+      "hash": "05b3144bdba53d273a6276deacc1e9656c306aa5bff1dbd056574950998df402",
+      "size": 7986,
       "category": "test"
     },
     "src/components/VideoGenerationPanel.tsx": {
-      "hash": "f354a83b27b92bd007f013dd76af2cca6a61e665e884f6438752c2cf94760e40",
-      "size": 7959,
+      "hash": "5956c54f716aadfe3ce8050b8fffce923ddf34ef73d507b8a6bb2ab77ce30e0b",
+      "size": 8395,
       "category": "source"
     },
     "src/hooks/useAppState.ts": {
@@ -185,8 +185,8 @@
       "category": "source"
     },
     "src/hooks/useGeneration.ts": {
-      "hash": "8eaa46070020ba0834e2bfe8f5b096d44dcc212ab52704a7ef21abd8b4a67002",
-      "size": 8467,
+      "hash": "c1edb11c9f0bcaccce13b724dd4debd4f657d2e3452daa6f1d857cb1e331b6c6",
+      "size": 9188,
       "category": "source"
     },
     "src/hooks/useGenerationQueue.test.tsx": {
@@ -235,13 +235,13 @@
       "category": "source"
     },
     "src/hooks/useVideoGeneration.test.ts": {
-      "hash": "b8e1abc9dba5c7dffec96faaa637b7316a814617f1a6d116f7caca09292fd88a",
-      "size": 9900,
+      "hash": "befa22568be107e9bbb8947d369f2b54b656bf65d69f280956abb57f7341ddd5",
+      "size": 10011,
       "category": "test"
     },
     "src/hooks/useVideoGeneration.ts": {
-      "hash": "042f1db9b39553d221468726afcb1f7deb661bc58e51575510ba95650dc3e9dd",
-      "size": 14493,
+      "hash": "a1b00c87519741088381d6ab100613e18111b9e49ce75e874aadaad22ca48c5f",
+      "size": 14904,
       "category": "source"
     },
     "src/hooks/useVideoPreviews.ts": {
@@ -260,13 +260,13 @@
       "category": "source"
     },
     "src/models/imageProviders.test.ts": {
-      "hash": "4a71694798bedc37496f90a91b031a72dcaa9ff292a9584f42352cfc0068865b",
-      "size": 5761,
+      "hash": "82d15968a1b00498ae89079358ac771d6d00ec108c306373dd0405f70b52331b",
+      "size": 7374,
       "category": "test"
     },
     "src/models/imageProviders.ts": {
-      "hash": "a4302e608eac6d3db99c6a7f4f0e47f1c91f195e57f787f6166634fb55c8bc3d",
-      "size": 15331,
+      "hash": "baff58d144e90369fc23cedc7c3e33389447fc611dfcaa48cc192e8be5e1e1bf",
+      "size": 16761,
       "category": "source"
     },
     "src/models/videoProviders.ts": {
@@ -275,8 +275,8 @@
       "category": "source"
     },
     "src/types.ts": {
-      "hash": "8385a51376306c4bcd28bf8be0658624e4adb908d66dd2a42e75f94de3cd5c7a",
-      "size": 5898,
+      "hash": "f220f0da1fc6f0acf507eaf4eea037be3ca5c13e6ab0ace50f63d1ccbdcaccda",
+      "size": 6021,
       "category": "source"
     },
     "src/utils/dates.ts": {
@@ -388,15 +388,15 @@
       ]
     },
     "docs/architecture.md": {
-      "hash": "9aaf6bf9f857e2a6e6f87881be9d11eb616736bf5eae794069041723894b26d4",
-      "size": 10837,
+      "hash": "c0f81e837fbe044be4a1fd065411f5b62b3b137221b9d3a37c510d6a4eefdef9",
+      "size": 10945,
       "category": "docs",
       "claimIds": [
         "risk.tauri-boundary"
       ]
     },
     "package.json": {
-      "hash": "b5a491bba658697ea53294932bc2cf6d7d7104d555d5912990a418eff92477b8",
+      "hash": "71d6ed900a44bd221945b7611510438076d8dfebf718a4db7a33067137ec9594",
       "size": 1316,
       "category": "config",
       "claimIds": [
@@ -404,16 +404,16 @@
       ]
     },
     "README.md": {
-      "hash": "96c0cd0b1285ffb02b7144a817aa9f2923c4882c3c03a5e696421bb47fc72933",
-      "size": 32094,
+      "hash": "4e2d7cac812f51e001117046b87384acaced50fae5cf11beb2b7c2bc2118e784",
+      "size": 32982,
       "category": "docs",
       "claimIds": [
         "module.prompt-library"
       ]
     },
     "src-tauri/src/file_access.rs": {
-      "hash": "d291fddaeb46c632d733dda74107ded7304c56a3317f97e5c48a2cb98bbfa888",
-      "size": 6651,
+      "hash": "d04bd561bc8b1e4d61a0a3241b56c21205e823fcaddd03e044b969aab8f63a9b",
+      "size": 6694,
       "category": "evidence",
       "claimIds": [
         "risk.tauri-boundary"
@@ -428,14 +428,14 @@
       ]
     },
     "src-tauri/src/image_meta.rs": {
-      "hash": "3267f845684fffa65b35ce752bbe13e408c9ef673b9acabc8a188589026ed3e3",
-      "size": 9941,
+      "hash": "faf41e6306117ba9fe6f6c0b9077b258d595faaf10a9b17d21cccaee168d2960",
+      "size": 11101,
       "category": "evidence",
       "claimIds": []
     },
     "src-tauri/src/lib.rs": {
-      "hash": "45db34810744d98f78f60f5949e3c5733dfe1aa7346cd164c628d634fab4d255",
-      "size": 39592,
+      "hash": "8444b8f13ae3a621f23155cd93a11c7108a8856de19729e894de05a21cb0b7d3",
+      "size": 40444,
       "category": "evidence",
       "claimIds": [
         "flow.generation",
@@ -443,14 +443,14 @@
       ]
     },
     "src-tauri/src/local_config.rs": {
-      "hash": "4dc8e2da0fff18bd868135d8ebcc830f304552aa93ed5b46cd0af0db5ef101fb",
-      "size": 30460,
+      "hash": "cb4002fbdcad88458cc0c55968cbe5c45326812952345eb7a96a8decca926bab",
+      "size": 30471,
       "category": "evidence",
       "claimIds": []
     },
     "src-tauri/src/models.rs": {
-      "hash": "91327c3befe018dfe99e1c29490e738284be3c594e90001fdab83ad3b2b435a2",
-      "size": 47237,
+      "hash": "4bb040efdfabb22bd76bde1c31e984c9967c103bbe67551ebc378907e0e8f038",
+      "size": 49894,
       "category": "evidence",
       "claimIds": [
         "flow.generation",
@@ -511,8 +511,8 @@
       "claimIds": []
     },
     "src/hooks/useGeneration.ts": {
-      "hash": "8eaa46070020ba0834e2bfe8f5b096d44dcc212ab52704a7ef21abd8b4a67002",
-      "size": 8467,
+      "hash": "c1edb11c9f0bcaccce13b724dd4debd4f657d2e3452daa6f1d857cb1e331b6c6",
+      "size": 9188,
       "category": "source",
       "claimIds": [
         "flow.generation"
@@ -535,8 +535,8 @@
       ]
     },
     "src/models/imageProviders.ts": {
-      "hash": "a4302e608eac6d3db99c6a7f4f0e47f1c91f195e57f787f6166634fb55c8bc3d",
-      "size": 15331,
+      "hash": "baff58d144e90369fc23cedc7c3e33389447fc611dfcaa48cc192e8be5e1e1bf",
+      "size": 16761,
       "category": "source",
       "claimIds": [
         "module.frontend.providers"

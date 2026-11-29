@@ -258,7 +258,7 @@ fn build_image_api_request_body(request: &GenerationRequest) -> Value {
         "model": request.model,
         "prompt": request.prompt.trim(),
         "n": request.batch_count,
-        "output_format": "png",
+        "output_format": request.options.output_format().extension(),
         "moderation": "low",
     });
 
@@ -360,7 +360,7 @@ fn apply_multipart_form(
         .text("model", request.model.clone())
         .text("prompt", request.prompt.trim().to_string())
         .text("n", request.batch_count.to_string())
-        .text("output_format", "png")
+        .text("output_format", request.options.output_format().extension())
         .text("moderation", "low");
 
     if let Some(size) = request
@@ -933,6 +933,7 @@ mod tests {
                 thinking_level: None,
                 quality: Some("high".to_string()),
                 unlimited: None,
+                output_format: None,
             },
             base_url: None,
         }

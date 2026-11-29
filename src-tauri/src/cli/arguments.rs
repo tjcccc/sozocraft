@@ -28,6 +28,7 @@ pub(super) struct Generate {
     pub model: String,
     pub platform: Option<String>,
     pub audio: Option<bool>,
+    pub keep_original_images: Option<bool>,
     pub prompt: Option<String>,
     pub prompt_file: Option<String>,
     pub start: Option<String>,
@@ -86,6 +87,7 @@ pub(super) fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Command,
         model: "veo-3.1-generate-preview".to_string(),
         platform: None,
         audio: None,
+        keep_original_images: None,
         prompt: None,
         prompt_file: None,
         start: None,
@@ -108,6 +110,7 @@ pub(super) fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Command,
                 "--model",
                 "--platform",
                 "--generate-audio",
+                "--keep-original-images",
                 "--prompt",
                 "--prompt-file",
                 "--start-image",
@@ -158,6 +161,13 @@ pub(super) fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Command,
                     "true" => true,
                     "false" => false,
                     _ => return Err("--generate-audio must be true or false.".to_string()),
+                })
+            }
+            "--keep-original-images" => {
+                options.keep_original_images = Some(match value.as_str() {
+                    "true" => true,
+                    "false" => false,
+                    _ => return Err("--keep-original-images must be true or false.".to_string()),
                 })
             }
             "--prompt" => options.prompt = Some(value.clone()),

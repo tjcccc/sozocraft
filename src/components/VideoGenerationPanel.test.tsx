@@ -21,6 +21,7 @@ function renderPanel(
     generateAudio: provider === "seedance",
     inputImages: [],
     inputImageRoles: {},
+    keepOriginalImages: false,
     model: model.id,
     modelConfig: model,
     onPreviewImages: vi.fn(),
@@ -32,6 +33,7 @@ function renderPanel(
     setGenerateAudio: vi.fn(),
     setInputImages: vi.fn(),
     setInputImageRole: vi.fn(),
+    setKeepOriginalImages: vi.fn(),
     setModel: vi.fn(),
     setProvider: vi.fn(),
     setResolution: vi.fn(),
@@ -67,6 +69,7 @@ describe("video generation controls", () => {
     const setMode = vi.fn();
     render(<ModeSwitch mode="image" setMode={setMode} />);
     const props = renderPanel();
+    expect(screen.queryByRole("checkbox", { name: "Keep original images" })).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Video" }));
     expect(setMode).toHaveBeenCalledWith("video");
@@ -89,6 +92,10 @@ describe("video generation controls", () => {
     expect(screen.getByRole("option", { name: "Seedance 2.0 Mini" })).toBeTruthy();
     expect(screen.getByText("0 / 9")).toBeTruthy();
     expect(screen.getByText("Generate audio")).toBeTruthy();
+    const keepOriginalImages = screen.getByRole<HTMLInputElement>("checkbox", { name: "Keep original images" });
+    expect(keepOriginalImages.checked).toBe(false);
+    await user.click(keepOriginalImages);
+    expect(props.setKeepOriginalImages).toHaveBeenCalledWith(true);
     fireEvent.change(screen.getByRole("slider", { name: "Duration" }), {
       target: { value: "15" },
     });

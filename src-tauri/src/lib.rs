@@ -38,7 +38,7 @@ use gemini::GeminiClient;
 use higgsfield::HiggsfieldStatus;
 use models::{
     AppSettings, AppState, GenerationBatch, GenerationMediaType, GenerationRequest,
-    GenerationStatus, OutputImage, VideoGenerationRequest,
+    GenerationStatus, ImageOutputFormat, OutputImage, VideoGenerationRequest,
 };
 use openai_image::OpenAiImageClient;
 use prompt_library::{
@@ -46,7 +46,7 @@ use prompt_library::{
     RenderPromptResult, SavePromptRequest, UpdatePromptMetadataRequest,
 };
 use serde::Serialize;
-use std::{collections::HashMap, fs, path::PathBuf, sync::Mutex};
+use std::{borrow::Cow, collections::HashMap, fs, path::PathBuf, sync::Mutex};
 use tauri::{Manager, State as TauriState};
 use tokio::sync::watch;
 use uuid::Uuid;
@@ -436,6 +436,7 @@ async fn generate_images_inner(
         &settings.openai_api_platform,
         &request.model,
     )?;
+    request.validate_output_platform(&settings)?;
     reference_image_cache::optimize_request_reference_images(&mut request)?;
 
     let rendered_prompt = request.prompt.trim().to_string();
@@ -465,6 +466,7 @@ async fn generate_images_inner(
     };
 
     let mut last_error: Option<String> = None;
+    let output_format = request.options.output_format();
     let attempts = if provider_supports_batch(&request, &settings) {
         1
     } else {
@@ -526,18 +528,26 @@ async fn generate_images_inner(
                     let image_id = Uuid::new_v4().to_string();
                     let file_id = format!("{:03}", batch.images.len() + 1);
 
-                    let image_bytes = if image_meta::is_png(&image.bytes) {
-                        image.bytes.clone()
-                    } else {
-                        match image_meta::to_png(&image.bytes) {
-                            Ok(png) => png,
+                    let image_bytes = match output_format {
+                        ImageOutputFormat::Gif => {
+                            if let Err(err) = image_meta::animated_gif_dimensions(&image.bytes) {
+                                last_error = Some(err);
+                                continue;
+                            }
+                            Cow::Borrowed(image.bytes.as_slice())
+                        }
+                        ImageOutputFormat::Png if image_meta::is_png(&image.bytes) => {
+                            Cow::Borrowed(image.bytes.as_slice())
+                        }
+                        ImageOutputFormat::Png => match image_meta::to_png(&image.bytes) {
+                            Ok(png) => Cow::Owned(png),
                             Err(err) => {
                                 last_error = Some(format!(
                                     "Failed to convert generated image to PNG: {err}"
                                 ));
                                 continue;
                             }
-                        }
+                        },
                     };
 
                     let higgsfield_output = if is_higgsfield_provider(&request, &settings)
@@ -600,7 +610,7 @@ async fn generate_images_inner(
                         filename_model(&request.model),
                         &file_id,
                         &short_id(&batch_id),
-                        "png",
+                        output_format.extension(),
                         filename_datetime,
                     )
                     .map_err(|err| err.to_string())?;
@@ -640,11 +650,14 @@ async fn generate_images_inner(
                         "responseMetadata": response.metadata.clone(),
                         "higgsfieldOutput": higgsfield_output,
                     });
-                    let vc_str = serde_json::to_string(&vc_meta).unwrap_or_default();
-                    let with_prompt =
-                        image_meta::embed_png_itxt(&image_bytes, "prompt", &rendered_prompt);
-                    let write_bytes =
-                        image_meta::embed_png_itxt(&with_prompt, "sozocraft", &vc_str);
+                    let write_bytes = if output_format == ImageOutputFormat::Png {
+                        let vc_str = serde_json::to_string(&vc_meta).unwrap_or_default();
+                        let with_prompt =
+                            image_meta::embed_png_itxt(&image_bytes, "prompt", &rendered_prompt);
+                        Cow::Owned(image_meta::embed_png_itxt(&with_prompt, "sozocraft", &vc_str))
+                    } else {
+                        image_bytes
+                    };
 
                     fs::write(&path, &write_bytes)
                         .map_err(|err| format!("Failed to save generated image: {err}"))?;
@@ -747,7 +760,7 @@ fn filename_model(model: &str) -> &str {
     }
     match model {
         "gemini-3-pro-image-preview" => "nano-banana-pro",
-        "gemini-nano-banana-2.1" => "nano-banana-2.1",
+        "gemini-nano-banana-2.1" | models::HIGGSFIELD_NANO_BANANA_2_1 => "nano-banana-2.1",
         "gemini-3.1-flash-image-preview" => "nano-banana-2",
         "gemini-2.5-flash-image" => "nano-banana",
         "nano_banana_2" => "nano-banana-pro",

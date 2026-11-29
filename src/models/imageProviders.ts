@@ -26,6 +26,7 @@ export type ProviderModelConfig = {
   imageSizes?: string[] | null;
   qualityLevels?: string[] | null;
   qualityLabel?: string;
+  thinkingLevels?: string[];
   maxReferenceImages?: number;
   defaults?: Partial<ProviderConfig["defaults"]>;
 };
@@ -86,19 +87,29 @@ const GEMINI_NANO_BANANA_MODELS: ProviderModelConfig[] = GEMINI_IMAGE_MODEL_IDS.
 
 const HIGGSFIELD_NANO_BANANA_MODELS: ProviderModelConfig[] = [
   {
-    id: "nano_banana_2",
-    label: "Nano Banana Pro",
-    productName: "Nano Banana Pro",
-    aspectRatios: HIGGSFIELD_PRO_ASPECT_RATIOS,
+    id: "nano_banana_2_1",
+    label: "Nano Banana 2.1",
+    productName: "Nano Banana 2.1",
+    aspectRatios: [...HIGGSFIELD_PRO_ASPECT_RATIOS, "4:1", "1:4", "8:1", "1:8"],
     imageSizes: HIGGSFIELD_RESOLUTIONS,
-    maxReferenceImages: 8,
-    defaults: { aspectRatio: "1:1", imageSize: "2k" },
+    thinkingLevels: ["minimal", "medium", "high"],
+    maxReferenceImages: 14,
+    defaults: { aspectRatio: "auto", imageSize: "1k", thinkingLevel: "medium" },
   },
   {
     id: "nano_banana_flash",
     label: "Nano Banana 2",
     productName: "Nano Banana 2",
     aspectRatios: HIGGSFIELD_NANO_BANANA_ASPECT_RATIOS,
+    imageSizes: HIGGSFIELD_RESOLUTIONS,
+    maxReferenceImages: 8,
+    defaults: { aspectRatio: "1:1", imageSize: "2k" },
+  },
+  {
+    id: "nano_banana_2",
+    label: "Nano Banana Pro",
+    productName: "Nano Banana Pro",
+    aspectRatios: HIGGSFIELD_PRO_ASPECT_RATIOS,
     imageSizes: HIGGSFIELD_RESOLUTIONS,
     maxReferenceImages: 8,
     defaults: { aspectRatio: "1:1", imageSize: "2k" },
@@ -142,6 +153,16 @@ const OPENAI_GPT_IMAGE_MODELS: ProviderModelConfig[] = [
       ];
     }),
   ),
+  ...GPT_IMAGE_VARIANTS.map((variant) => ({
+    id: variant === "flare" ? "gpt_image_2_6_flare" : "gpt_image_2_6",
+    label: `GPT Image 2.6 ${variant === "flare" ? "Flare" : "Sunburst"}`,
+    productName: `GPT Image 2.6 ${variant === "flare" ? "Flare" : "Sunburst"}`,
+    aspectRatios: ["auto", "1:1", "3:2", "2:3", "4:3", "3:4", "16:9", "9:16"],
+    imageSizes: HIGGSFIELD_RESOLUTIONS,
+    qualityLevels: GPT_IMAGE_QUALITIES,
+    maxReferenceImages: 16,
+    defaults: { aspectRatio: "auto", imageSize: "1k", quality: "auto" },
+  })),
   ...GPT_IMAGE_VARIANTS.map((variant) => ({
     id: `gpt_image_2_5_${variant}`,
     label: `GPT Image 2.5 ${variant === "flare" ? "Flare" : "Sunburst"}`,
@@ -367,6 +388,13 @@ export function getProviderModels(provider: string, platform: ImageProviderApiPl
   return config.models;
 }
 
+export function supportsGifOutput(provider: string, model: string, platform: ImageProviderApiPlatform) {
+  return provider === "gpt-image" && (
+    (platform === "openai" && (model === "gpt-image-2.6-flare" || model === "gpt-image-2.6-sunburst")) ||
+    (platform === "higgsfield" && (model === "gpt_image_2_6_flare" || model === "gpt_image_2_6"))
+  );
+}
+
 export function getProviderControlConfig(
   provider: string,
   model: string,
@@ -403,7 +431,7 @@ export function getProviderControlConfig(
     imageSizes: modelConfig?.imageSizes === undefined ? config.imageSizes : modelConfig.imageSizes,
     qualityLevels: modelConfig?.qualityLevels === undefined ? config.qualityLevels : modelConfig.qualityLevels,
     qualityLabel: modelConfig?.qualityLabel ?? "Quality",
-    thinkingLevels: config.thinkingLevels,
+    thinkingLevels: modelConfig?.thinkingLevels ?? config.thinkingLevels,
     maxReferenceImages: modelConfig?.maxReferenceImages ?? config.maxReferenceImages,
     defaults,
   };
@@ -472,7 +500,9 @@ export function normalizeProviderOptions(
       controls.qualityLevels && controls.qualityLevels.includes(options.quality)
         ? options.quality
         : controls.defaults.quality ?? "",
-    thinkingLevel: controls.defaults.thinkingLevel ?? "",
+    thinkingLevel: controls.thinkingLevels?.includes(options.thinkingLevel)
+      ? options.thinkingLevel
+      : controls.defaults.thinkingLevel ?? "",
     maxReferenceImages: controls.maxReferenceImages,
   };
 }

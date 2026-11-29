@@ -72,6 +72,8 @@ export type AppState = {
   batches: GenerationBatch[];
 };
 
+export type ImageOutputFormat = "png" | "gif";
+
 export type GenerationOptions = {
   aspectRatio?: string | null;
   imageSize?: string | null;
@@ -80,6 +82,7 @@ export type GenerationOptions = {
   thinkingLevel?: string | null;
   quality?: string | null;
   unlimited?: boolean | null;
+  outputFormat?: ImageOutputFormat;
 };
 
 export type ImageTextMetadata = Record<string, string>;
@@ -102,6 +105,7 @@ export type VideoGenerationOptions = {
   aspectRatio: string;
   resolution: string;
   generateAudio?: boolean | null;
+  keepOriginalImages?: boolean | null;
 };
 
 export type VideoInputMode = "text" | "image" | "frames" | "reference";

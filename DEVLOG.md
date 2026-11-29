@@ -1,5 +1,23 @@
 # DEVLOG
 
+## 2026-11-29
+
+- Checkpoint release `0.35.0` for Seedance original-image uploads, GPT Image
+  2.6 GIF output, and Higgsfield model additions. Synchronized package, Rust,
+  Tauri, and Cargo lockfile versions.
+
+- Added Nano Banana 2.1 on Higgsfield with 1K–4K output, three thinking levels,
+  and up to 14 image references in desktop and CLI.
+
+- Added animated GIF output on the direct OpenAI route for GPT Image 2.6 Flare
+  and Sunburst. Desktop and CLI keep the returned animation bytes intact.
+- Added GPT Image 2.6 Flare and Sunburst with PNG and GIF output on Higgsfield.
+  The existing 2.5 models and defaults remain selectable.
+
+- Added **Keep original images** to Seedance video. It bypasses local resizing
+  and re-encoding for reference images and start/end frames on Ark and
+  Higgsfield. The CLI exposes the same choice and keeps originals by default.
+
 ## 2026-11-22
 
 - Checkpoint release `0.34.0` for Seedream 5.5 and portable prompt index paths.

@@ -321,12 +321,7 @@ pub(crate) async fn monitor_and_finalize(
             "endingImage": job.ending_image,
             "referenceImages": job.reference_images,
         },
-        "options": {
-            "duration": job.options.duration,
-            "aspectRatio": job.options.aspect_ratio,
-            "resolution": job.options.resolution,
-            "generateAudio": job.options.generate_audio,
-        },
+        "options": job.options,
         "batchId": batch_id,
         "videoId": video_id,
         "providerRequestId": request_id,

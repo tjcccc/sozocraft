@@ -5,12 +5,24 @@ import {
   getProviderModels,
   normalizeProviderOptions,
   settingsPlatformForProvider,
+  supportsGifOutput,
 } from "./imageProviders";
 
 const options = { aspectRatio: "auto", imageSize: "auto", quality: "max", thinkingLevel: "" };
 
 describe("image model platform catalogs", () => {
-  it("offers both GPT Image versions on OpenAI and OpenRouter, and only 2.5 on Higgsfield", () => {
+  it("offers GIF output for GPT Image 2.6 on OpenAI and Higgsfield", () => {
+    expect(supportsGifOutput("gpt-image", "gpt-image-2.6-flare", "openai")).toBe(true);
+    expect(supportsGifOutput("gpt-image", "gpt-image-2.6-sunburst", "openai")).toBe(true);
+    expect(supportsGifOutput("gpt-image", "gpt_image_2_6_flare", "higgsfield")).toBe(true);
+    expect(supportsGifOutput("gpt-image", "gpt_image_2_6", "higgsfield")).toBe(true);
+    expect(supportsGifOutput("gpt-image", "gpt_image_2_5_flare", "higgsfield")).toBe(false);
+    expect(supportsGifOutput("gpt-image", "gpt-image-2.5-flare", "openai")).toBe(false);
+    expect(supportsGifOutput("gpt-image", "openai/gpt-image-2.6-flare", "openrouter")).toBe(false);
+    expect(supportsGifOutput("nano-banana", "gemini-nano-banana-2.1", "gemini")).toBe(false);
+  });
+
+  it("offers both GPT Image versions on all three platforms", () => {
     expect(getProviderModels("gpt-image", "openai").map((model) => model.id)).toEqual([
       "gpt-image-2.6-flare", "gpt-image-2.6-sunburst", "gpt-image-2.5-flare", "gpt-image-2.5-sunburst",
     ]);
@@ -19,6 +31,7 @@ describe("image model platform catalogs", () => {
       "openai/gpt-image-2.5-flare", "openai/gpt-image-2.5-sunburst",
     ]);
     expect(getProviderModels("gpt-image", "higgsfield").map((model) => model.id)).toEqual([
+      "gpt_image_2_6_flare", "gpt_image_2_6",
       "gpt_image_2_5_flare", "gpt_image_2_5_sunburst",
     ]);
   });
@@ -53,6 +66,18 @@ describe("image model platform catalogs", () => {
     }, "gemini").thinkingLevel).toBe("minimal");
     expect(normalizeProviderOptions("nano-banana", "gemini-nano-banana-2.1", options, "gemini").thinkingLevel)
       .toBe("medium");
+  });
+
+  it("orders the Higgsfield Nano Banana picker and preserves selected thinking", () => {
+    const model = "nano_banana_2_1";
+    expect(getProviderModels("nano-banana", "higgsfield").map((item) => item.productName)).toEqual([
+      "Nano Banana 2.1", "Nano Banana 2", "Nano Banana Pro", "Nano Banana",
+    ]);
+    expect(normalizeProviderOptions("nano-banana", model, options, "higgsfield"))
+      .toMatchObject({ model, aspectRatio: "auto", imageSize: "1k", thinkingLevel: "medium", maxReferenceImages: 14 });
+    expect(normalizeProviderOptions("nano-banana", model, {
+      ...options, aspectRatio: "8:1", imageSize: "4k", thinkingLevel: "high",
+    }, "higgsfield")).toMatchObject({ aspectRatio: "8:1", imageSize: "4k", thinkingLevel: "high" });
   });
 
   it("migrates legacy selections to an available Flare model on the configured platform", () => {

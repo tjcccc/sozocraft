@@ -1,3 +1,4 @@
+use base64::{engine::general_purpose, Engine as _};
 use serde_json::{json, Value};
 use std::{
     fs,
@@ -93,6 +94,16 @@ fn new_models_dry_run_and_enforce_provider_limits_without_keys() {
         assert!(!workspace.0.join("new").exists());
     }
     for args in [
+        vec![
+            "generate",
+            "--model",
+            "grok-imagine-video-1.5",
+            "--prompt",
+            "walk",
+            "--keep-original-images",
+            "true",
+            "--dry-run",
+        ],
         vec![
             "generate",
             "--model",
@@ -201,6 +212,62 @@ fn mock_provider(responses: Vec<Value>) -> (String, thread::JoinHandle<Vec<Strin
         requests
     });
     (address, handle)
+}
+
+#[test]
+fn seedance_uploads_original_image_bytes_unless_optimization_is_requested() {
+    let (endpoint, server) = mock_provider(vec![json!({"id":"task-test_123"}); 3]);
+    let workspace = Workspace::new(&format!(
+        "[ark]\napi_key='test-only-key'\nbase_url='{endpoint}'\nproxy_enabled=false\n"
+    ));
+    let path = workspace.0.join("reference.png");
+    let mut seed = 1u32;
+    image::RgbImage::from_fn(400, 400, |_, _| {
+        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        let [_, r, g, b] = seed.to_le_bytes();
+        image::Rgb([r, g, b])
+    })
+    .save(&path)
+    .unwrap();
+    let original = fs::read(path).unwrap();
+    assert!(original.len() > 300 * 1024);
+
+    for keep_original in [None, Some("true"), Some("false")] {
+        let mut args = vec![
+            "generate",
+            "--model",
+            "doubao-seedance-2-0-260128",
+            "--prompt",
+            "walk",
+            "--reference",
+            "reference.png",
+            "--no-wait",
+        ];
+        if let Some(value) = keep_original {
+            args.extend(["--keep-original-images", value]);
+        }
+        assert_eq!(success(&workspace.run(&args))["status"], "submitted");
+    }
+
+    let requests = server.join().unwrap();
+    let urls = requests
+        .iter()
+        .map(|request| {
+            let (_, body) = request.split_once("\r\n\r\n").unwrap();
+            let payload: Value = serde_json::from_str(body).unwrap();
+            payload["content"][1]["image_url"]["url"]
+                .as_str()
+                .unwrap()
+                .to_string()
+        })
+        .collect::<Vec<_>>();
+    let original_url = format!(
+        "data:image/png;base64,{}",
+        general_purpose::STANDARD.encode(original)
+    );
+    assert!(urls[0] == original_url);
+    assert!(urls[1] == original_url);
+    assert!(urls[2].starts_with("data:image/jpeg;base64,"));
 }
 
 #[test]

@@ -81,8 +81,9 @@
 
 ## Data Contract
 
-- Generated image outputs are saved as PNG files. Generated video outputs are
-  saved as MP4 files with adjacent `.mp4.json` metadata.
+- Generated image outputs default to PNG. GPT Image 2.6 on OpenAI or Higgsfield can also
+  return animated GIFs, which are validated and saved byte-for-byte. Generated
+  video outputs are saved as MP4 files with adjacent `.mp4.json` metadata.
 - When enabled, Higgsfield CLI results are also copied to a separate absolute
   archive root. Images retain the unconverted provider bytes and videos retain
   the downloaded MP4; archive failures are non-fatal and recorded in metadata

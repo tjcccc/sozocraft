@@ -705,7 +705,7 @@ fn default_grok_model(platform: &str) -> String {
 
 fn normalize_nano_banana_model(platform: &str, model: String) -> String {
     match (platform, model.as_str()) {
-        ("higgsfield", "nano_banana_2" | "nano_banana_flash" | "nano_banana") => model,
+        ("higgsfield", id) if crate::models::HIGGSFIELD_NANO_BANANA_MODELS.contains(&id) => model,
         (
             "gemini",
             "gemini-3-pro-image-preview"

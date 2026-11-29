@@ -20,6 +20,7 @@ export function VideoGenerationPanel({
   generateAudio,
   inputImages,
   inputImageRoles,
+  keepOriginalImages,
   model,
   modelConfig,
   onPreviewImages,
@@ -31,6 +32,7 @@ export function VideoGenerationPanel({
   setGenerateAudio,
   setInputImages,
   setInputImageRole,
+  setKeepOriginalImages,
   setModel,
   setProvider,
   setResolution,
@@ -43,6 +45,7 @@ export function VideoGenerationPanel({
   generateAudio: boolean;
   inputImages: ReferenceImageInput[];
   inputImageRoles: Record<string, VideoInputImageRole>;
+  keepOriginalImages: boolean;
   model: string;
   modelConfig: VideoModelConfig;
   onPreviewImages: (images: LightboxImage[], index: number) => void;
@@ -54,6 +57,7 @@ export function VideoGenerationPanel({
   setGenerateAudio: (value: boolean) => void;
   setInputImages: Dispatch<SetStateAction<ReferenceImageInput[]>>;
   setInputImageRole: (imageId: string, role: VideoInputImageRole) => void;
+  setKeepOriginalImages: (value: boolean) => void;
   setModel: (value: string) => void;
   setProvider: (value: VideoProviderId) => void;
   setResolution: (value: string) => void;
@@ -167,6 +171,15 @@ export function VideoGenerationPanel({
               checked={generateAudio}
               label="Generate audio"
               onChange={setGenerateAudio}
+            />
+          </div>
+        ) : null}
+        {provider === "seedance" ? (
+          <div className="generation-toggle-row field-full">
+            <ToggleSwitch
+              checked={keepOriginalImages}
+              label="Keep original images"
+              onChange={setKeepOriginalImages}
             />
           </div>
         ) : null}

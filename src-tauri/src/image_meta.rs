@@ -1,3 +1,30 @@
+use image::{codecs::gif::GifDecoder, AnimationDecoder, ImageDecoder, Limits};
+use std::io::Cursor;
+
+pub(crate) fn animated_gif_dimensions(bytes: &[u8]) -> Result<(u32, u32), String> {
+    if bytes.len() > 100 * 1024 * 1024 {
+        return Err("Generated GIF exceeds the 100 MiB limit.".to_string());
+    }
+    let invalid = |_| "Generated GIF is corrupt or exceeds decoding limits.".to_string();
+    let mut decoder = GifDecoder::new(Cursor::new(bytes)).map_err(invalid)?;
+    let mut limits = Limits::default();
+    limits.max_image_width = Some(4096);
+    limits.max_image_height = Some(4096);
+    decoder.set_limits(limits).map_err(invalid)?;
+    let dimensions = decoder.dimensions();
+    let frame_pixels = (dimensions.0 * dimensions.1).max(1);
+    let frame_limit = (4096 * 4096 * 16 / frame_pixels).min(64) as usize;
+    let mut frame_count = 0;
+    for frame in decoder.into_frames().take(frame_limit + 1) {
+        frame.map_err(invalid)?;
+        frame_count += 1;
+    }
+    if !(2..=frame_limit).contains(&frame_count) {
+        return Err(format!("Generated GIF must contain 2 to {frame_limit} frames at this size."));
+    }
+    Ok(dimensions)
+}
+
 pub fn to_png(bytes: &[u8]) -> Result<Vec<u8>, String> {
     let img = image::load_from_memory(bytes).map_err(|e| e.to_string())?;
     let mut out = Vec::new();

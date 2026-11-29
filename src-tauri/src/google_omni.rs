@@ -392,6 +392,7 @@ mod tests {
                 aspect_ratio: "9:16".to_string(),
                 resolution: "4k".to_string(),
                 generate_audio: None,
+                keep_original_images: None,
             },
         };
         let body = build_body(&request);

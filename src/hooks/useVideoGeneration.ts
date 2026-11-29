@@ -26,6 +26,7 @@ type ProviderState = {
   generateAudio: boolean;
   inputImages: ReferenceImageInput[];
   inputImageRoles: Record<string, VideoInputImageRole>;
+  keepOriginalImages: boolean;
   model: string;
   resolution: string;
 };
@@ -41,6 +42,7 @@ function initialProviderStates(): Record<VideoProviderId, ProviderState> {
         generateAudio: provider !== "google-veo",
         inputImages: [],
         inputImageRoles: {},
+        keepOriginalImages: false,
         model: model.id,
         resolution: model.defaultResolution,
       };
@@ -307,6 +309,7 @@ export function useVideoGeneration({
       duration,
       generateAudio: providerState.generateAudio,
       inputMode,
+      keepOriginalImages: providerState.keepOriginalImages,
       model: modelConfig.id,
       prompt,
       promptSnapshot,
@@ -342,6 +345,7 @@ export function useVideoGeneration({
     inputImages: providerState.inputImages,
     inputImageRoles: providerState.inputImageRoles,
     inputMode,
+    keepOriginalImages: providerState.keepOriginalImages,
     model: modelConfig.id,
     modelConfig,
     provider,
@@ -361,6 +365,7 @@ export function useVideoGeneration({
     setGenerateAudio: (value: boolean) => updateProviderState({ generateAudio: value }),
     setInputImages,
     setInputImageRole,
+    setKeepOriginalImages: (value: boolean) => updateProviderState({ keepOriginalImages: value }),
     setModel: (value: string) => {
       const nextModel = getVideoModelConfig(provider, value);
       updateProviderState((current) => {
@@ -385,6 +390,7 @@ export function buildVideoGenerationRequest({
   duration,
   generateAudio,
   inputMode,
+  keepOriginalImages = false,
   model,
   prompt,
   promptSnapshot,
@@ -399,6 +405,7 @@ export function buildVideoGenerationRequest({
   duration: number;
   generateAudio: boolean;
   inputMode: VideoInputMode;
+  keepOriginalImages?: boolean;
   model: string;
   prompt: string;
   promptSnapshot: string;
@@ -451,6 +458,7 @@ export function buildVideoGenerationRequest({
       aspectRatio,
       resolution,
       ...(provider !== "google-veo" ? { generateAudio } : {}),
+      ...(provider === "seedance" ? { keepOriginalImages } : {}),
     },
   };
 }

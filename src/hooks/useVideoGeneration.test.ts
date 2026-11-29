@@ -157,12 +157,13 @@ describe("video provider request mapping", () => {
     });
   });
 
-  it("maps Seedance references and its audio option", () => {
+  it("maps Seedance references and its audio and original-image options", () => {
     const request = buildVideoGenerationRequest({
       aspectRatio: "21:9",
       duration: 15,
       generateAudio: false,
       inputMode: "reference",
+      keepOriginalImages: true,
       model: "doubao-seedance-2-0-260128",
       prompt: "Keep the subjects consistent",
       promptSnapshot: "Keep the subjects consistent",
@@ -178,6 +179,7 @@ describe("video provider request mapping", () => {
     expect(request.startingImage).toBeUndefined();
     expect(request.referenceImages).toHaveLength(2);
     expect(request.options.generateAudio).toBe(false);
+    expect(request.options.keepOriginalImages).toBe(true);
   });
 
   it("maps a selected Ark asset into a Seedance reference payload", () => {

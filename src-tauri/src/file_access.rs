@@ -14,7 +14,7 @@ const MAX_VIDEO_PREVIEW_BYTES: u64 = 1024 * 1024 * 1024;
 pub fn read_image_data_url(path: &str) -> Result<String, String> {
     let path = validate_readable_file(
         path,
-        &["png", "jpg", "jpeg", "webp"],
+        &["png", "jpg", "jpeg", "webp", "gif"],
         MAX_IMAGE_READ_BYTES,
         "image",
     )?;
@@ -22,6 +22,7 @@ pub fn read_image_data_url(path: &str) -> Result<String, String> {
     let mime = match file_extension(&path).as_deref() {
         Some("jpg") | Some("jpeg") => "image/jpeg",
         Some("webp") => "image/webp",
+        Some("gif") => "image/gif",
         _ => "image/png",
     };
     Ok(format!(

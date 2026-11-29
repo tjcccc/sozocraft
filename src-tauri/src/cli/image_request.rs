@@ -6,7 +6,8 @@ use crate::{
     experimental_image, file_access,
     models::{
         default_gpt_image_model, is_gpt_image_model, validate_gpt_image_platform, AppSettings,
-        GenerationOptions, GenerationRequest, NANO_BANANA_MODELS, XAI_IMAGE_MODELS,
+        GenerationOptions, GenerationRequest, HIGGSFIELD_NANO_BANANA_2_1, NANO_BANANA_MODELS,
+        XAI_IMAGE_MODELS,
     },
 };
 use base64::{engine::general_purpose, Engine as _};
@@ -88,9 +89,11 @@ pub(super) fn build(
             temperature: None,
             top_p: None,
             unlimited: None,
+            output_format: options.output_format,
         },
     };
     request.validate()?;
+    request.validate_output_platform(settings)?;
     validate_options(&request, platform)?;
     for reference in request.reference_images.as_deref().unwrap_or_default() {
         if !["image/png", "image/jpeg"].contains(&reference.mime_type.as_str()) {
@@ -170,10 +173,11 @@ fn validate_options(request: &GenerationRequest, platform: &str) -> Result<(), S
         }
     }
     if options.thinking_level.is_some()
+        && model != HIGGSFIELD_NANO_BANANA_2_1
         && crate::gemini::supported_thinking_level(request).is_none()
     {
         return Err(
-            "--thinking-level requires Gemini 3.1 Flash (minimal or high) or Nano Banana 2.1 (minimal, medium, or high)."
+            "--thinking-level requires Gemini 3.1 Flash (minimal or high) or Nano Banana 2.1 on Gemini or Higgsfield (minimal, medium, or high)."
                 .to_string(),
         );
     }

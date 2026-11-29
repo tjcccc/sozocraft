@@ -239,6 +239,7 @@ mod tests {
                 thinking_level: None,
                 quality: Some("medium".to_string()),
                 unlimited: None,
+                output_format: None,
             },
             base_url: None,
         }

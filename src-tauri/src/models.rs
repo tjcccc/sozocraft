@@ -477,10 +477,15 @@ pub struct VideoGenerationOptions {
     pub resolution: String,
     #[serde(default)]
     pub generate_audio: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keep_original_images: Option<bool>,
 }
 
 impl VideoGenerationOptions {
     fn validate(&self, provider: VideoProvider, model: &str) -> Result<(), String> {
+        if provider != VideoProvider::Seedance && self.keep_original_images.is_some() {
+            return Err("Keeping original input images is a Seedance video option.".to_string());
+        }
         let (durations, aspect_ratios, resolutions): (&[u8], &[&str], &[&str]) = match provider {
             VideoProvider::Seedance => {
                 let resolutions: &[&str] = match model {
@@ -576,6 +581,12 @@ impl GenerationRequest {
                 self.provider, self.model
             ));
         }
+        let supports_gif = self.provider == "gpt-image"
+            && (is_higgsfield_gpt_image_2_6(&self.model)
+                || matches!(self.model.as_str(), "gpt-image-2.6-flare" | "gpt-image-2.6-sunburst"));
+        if self.options.output_format() == ImageOutputFormat::Gif && !supports_gif {
+            return Err("GIF output requires GPT Image 2.6 Flare or Sunburst on OpenAI or Higgsfield.".to_string());
+        }
         if !IMAGE_PROVIDERS.contains(&self.provider.as_str())
             && self
                 .reference_images
@@ -608,7 +619,7 @@ impl GenerationRequest {
             .filter(|value| !value.is_empty())
         {
             let supported = match self.model.as_str() {
-                model if gpt_image_models("higgsfield").contains(&model) => {
+                "gpt_image_2_5_flare" | "gpt_image_2_5_sunburst" => {
                     Some(&GPT_IMAGE_QUALITIES[1..])
                 }
                 model if is_gpt_image_model(model) => Some(GPT_IMAGE_QUALITIES),
@@ -627,6 +638,21 @@ impl GenerationRequest {
         }
         if self.output_template.trim().is_empty() {
             return Err("Output filename template cannot be empty.".to_string());
+        }
+        Ok(())
+    }
+
+    pub(crate) fn validate_output_platform(&self, settings: &AppSettings) -> Result<(), String> {
+        let base_url = self
+            .base_url
+            .as_deref()
+            .or(settings.openai_base_url.as_deref());
+        if self.options.output_format() == ImageOutputFormat::Gif
+            && (settings.openai_api_platform == "openrouter"
+                || (settings.openai_api_platform == "openai"
+                    && base_url.is_some_and(|url| url.contains("openrouter.ai"))))
+        {
+            return Err("GIF output requires the direct OpenAI or Higgsfield platform.".to_string());
         }
         Ok(())
     }
@@ -716,10 +742,19 @@ pub(crate) fn validate_ark_asset_id(id: &str) -> Result<(), String> {
     Ok(())
 }
 
-pub const HIGGSFIELD_NANO_BANANA_MODELS: [&str; 3] =
-    ["nano_banana_2", "nano_banana_flash", "nano_banana"];
+pub(crate) const HIGGSFIELD_NANO_BANANA_2_1: &str = "nano_banana_2_1";
+pub const HIGGSFIELD_NANO_BANANA_MODELS: [&str; 4] = [
+    HIGGSFIELD_NANO_BANANA_2_1,
+    "nano_banana_2",
+    "nano_banana_flash",
+    "nano_banana",
+];
 
 pub(crate) const GPT_IMAGE_QUALITIES: &[&str] = &["auto", "low", "medium", "high", "xhigh", "max"];
+
+pub(crate) fn is_higgsfield_gpt_image_2_6(model: &str) -> bool {
+    matches!(model, "gpt_image_2_6_flare" | "gpt_image_2_6")
+}
 
 pub(crate) fn gpt_image_models(platform: &str) -> &'static [&'static str] {
     match platform {
@@ -735,7 +770,12 @@ pub(crate) fn gpt_image_models(platform: &str) -> &'static [&'static str] {
             "openai/gpt-image-2.5-flare",
             "openai/gpt-image-2.5-sunburst",
         ],
-        "higgsfield" => &["gpt_image_2_5_flare", "gpt_image_2_5_sunburst"],
+        "higgsfield" => &[
+            "gpt_image_2_5_flare",
+            "gpt_image_2_5_sunburst",
+            "gpt_image_2_6_flare",
+            "gpt_image_2_6",
+        ],
         _ => &[],
     }
 }
@@ -786,11 +826,12 @@ fn supported_model(provider: &str, model: &str) -> bool {
     }
 }
 
-pub const NANO_BANANA_MODELS: [&str; 7] = [
+pub const NANO_BANANA_MODELS: [&str; 8] = [
     "gemini-nano-banana-2.1",
     "gemini-3-pro-image-preview",
     "gemini-3.1-flash-image-preview",
     "gemini-2.5-flash-image",
+    HIGGSFIELD_NANO_BANANA_2_1,
     "nano_banana_2",
     "nano_banana_flash",
     "nano_banana",
@@ -803,8 +844,26 @@ fn max_reference_images_for_provider(provider: &str, model: &str) -> usize {
         crate::experimental_image::PROVIDER_ID => {
             crate::experimental_image::model(model).map_or(0, |model| model.max_reference_images)
         }
+        "nano-banana" if model == HIGGSFIELD_NANO_BANANA_2_1 => 14,
         "nano-banana" if HIGGSFIELD_NANO_BANANA_MODELS.contains(&model) => 8,
         _ => max_reference_images(model),
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ImageOutputFormat {
+    #[default]
+    Png,
+    Gif,
+}
+
+impl ImageOutputFormat {
+    pub(crate) fn extension(self) -> &'static str {
+        match self {
+            Self::Png => "png",
+            Self::Gif => "gif",
+        }
     }
 }
 
@@ -818,6 +877,14 @@ pub struct GenerationOptions {
     pub thinking_level: Option<String>,
     pub quality: Option<String>,
     pub unlimited: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub output_format: Option<ImageOutputFormat>,
+}
+
+impl GenerationOptions {
+    pub(crate) fn output_format(&self) -> ImageOutputFormat {
+        self.output_format.unwrap_or_default()
+    }
 }
 
 impl Default for GenerationOptions {
@@ -830,6 +897,7 @@ impl Default for GenerationOptions {
             thinking_level: Some("MINIMAL".to_string()),
             quality: None,
             unlimited: Some(false),
+            output_format: None,
         }
     }
 }
@@ -951,6 +1019,7 @@ mod video_tests {
                 aspect_ratio: "16:9".to_string(),
                 resolution: "480p".to_string(),
                 generate_audio: None,
+                keep_original_images: None,
             },
         }
     }
@@ -1148,6 +1217,7 @@ mod video_tests {
             aspect_ratio: "21:9".to_string(),
             resolution: "1080p".to_string(),
             generate_audio: Some(true),
+            keep_original_images: None,
         };
 
         assert!(value.validate().is_ok());
@@ -1167,6 +1237,7 @@ mod video_tests {
                 aspect_ratio: "16:9".to_string(),
                 resolution: "720p".to_string(),
                 generate_audio: Some(true),
+                keep_original_images: None,
             };
             assert!(value.validate().is_ok(), "{model} should accept 4s at 720p");
 
@@ -1245,6 +1316,7 @@ mod video_tests {
             aspect_ratio: "9:16".to_string(),
             resolution: "1080p".to_string(),
             generate_audio: None,
+            keep_original_images: None,
         };
         assert!(value
             .validate()
@@ -1271,6 +1343,7 @@ mod video_tests {
             aspect_ratio: "9:16".to_string(),
             resolution: "720p".to_string(),
             generate_audio: None,
+            keep_original_images: None,
         };
         assert!(value.validate().is_ok());
         value.input_mode = VideoInputMode::Frames;

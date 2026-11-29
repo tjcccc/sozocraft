@@ -380,6 +380,7 @@ mod tests {
                 thinking_level: None,
                 quality: None,
                 unlimited: None,
+                output_format: None,
             },
         }
     }

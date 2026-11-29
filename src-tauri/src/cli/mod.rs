@@ -48,8 +48,9 @@ Image generate options:
                         xAI: 1k/2k; Higgsfield: 1k/2k/4k;
                         Seedream 5.0 Pro/Flash: 1K/2K, Lite: 2K/4K
   --quality LEVEL       Model-supported quality; Higgsfield Grok: std/pro
-  --thinking-level LEVEL Gemini Flash 3.1 only: minimal/high
-  --output FILE         New .png file (default: configured filename template)
+  --thinking-level LEVEL Nano Banana 2.1: minimal/medium/high; Gemini Flash 3.1: minimal/high
+  --output-format FORMAT  png (default) or gif (GPT Image 2.6 on OpenAI or Higgsfield)
+  --output FILE         New .png or .gif file (default: configured filename template)
   --dry-run             Validate without API keys, network, or output writes
 
 Video generate options:
@@ -69,6 +70,8 @@ Video generate options:
   --aspect-ratio RATIO   Model-supported ratio (default 16:9)
   --resolution SIZE      Model-supported size (default: Grok 480p, others 720p)
   --generate-audio BOOL  true/false for Seedance/Grok; unavailable for Google
+  --keep-original-images BOOL  Seedance only: true (default) keeps input bytes;
+                              false enables desktop-style image optimization
   --output FILE         New .mp4 file; never overwrites (default: configured output dir)
   --max-wait SECONDS    Local monitoring deadline, 1..3600 (default 900)
   --no-wait             Submit once and return the operation ID

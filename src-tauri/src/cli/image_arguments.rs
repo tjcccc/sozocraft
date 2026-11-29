@@ -1,4 +1,5 @@
 use super::arguments::Command;
+use crate::models::ImageOutputFormat;
 use std::{collections::HashSet, path::PathBuf};
 
 #[derive(Debug, Default)]
@@ -12,6 +13,7 @@ pub(super) struct GenerateImage {
     pub size: Option<String>,
     pub quality: Option<String>,
     pub thinking_level: Option<String>,
+    pub output_format: Option<ImageOutputFormat>,
     pub output: Option<PathBuf>,
     pub dry_run: bool,
 }
@@ -40,6 +42,7 @@ pub(super) fn parse(args: &[String]) -> Result<Command, String> {
             "--size",
             "--quality",
             "--thinking-level",
+            "--output-format",
             "--output",
             "--dry-run",
         ]
@@ -68,6 +71,13 @@ pub(super) fn parse(args: &[String]) -> Result<Command, String> {
             "--size" => options.size = Some(value.clone()),
             "--quality" => options.quality = Some(value.clone()),
             "--thinking-level" => options.thinking_level = Some(value.clone()),
+            "--output-format" => {
+                options.output_format = Some(match value.as_str() {
+                    "png" => ImageOutputFormat::Png,
+                    "gif" => ImageOutputFormat::Gif,
+                    _ => return Err("--output-format must be png or gif.".to_string()),
+                });
+            }
             "--output" => options.output = Some(PathBuf::from(value)),
             _ => unreachable!(),
         }

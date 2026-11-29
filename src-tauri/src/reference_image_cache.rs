@@ -31,6 +31,10 @@ pub fn optimize_request_reference_images(request: &mut GenerationRequest) -> Res
 }
 
 pub fn optimize_video_input_images(request: &mut VideoGenerationRequest) -> Result<(), String> {
+    if request.options.keep_original_images == Some(true) {
+        return Ok(());
+    }
+
     cleanup_old_cache_files();
     if let Some(image) = request.starting_image.as_mut() {
         optimize_image_input(image)?;

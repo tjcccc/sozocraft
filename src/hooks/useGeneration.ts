@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { saveCurrentPrompt } from "../api";
-import type { AppSettings, GenerationRequest, ReferenceImageInput } from "../types";
-import { getProviderControlConfig, settingsPlatformForProvider } from "../models/imageProviders";
+import type { AppSettings, GenerationRequest, ImageOutputFormat, ReferenceImageInput } from "../types";
+import { getProviderControlConfig, settingsPlatformForProvider, supportsGifOutput } from "../models/imageProviders";
 import type { ImageProviderId } from "../models/imageProviders";
 import { isSupportedImagePath, pathToReferenceImage } from "../utils/referenceImages";
 import type { EnqueueGenerationTask } from "./useGenerationQueue";
@@ -84,9 +84,17 @@ export function useGeneration({
     useState<GenerationOptionsByProvider>(DEFAULT_GENERATION_OPTIONS);
   const [referenceImagesByProvider, setReferenceImagesByProvider] =
     useState<ReferenceImagesByProvider>(EMPTY_REFERENCE_IMAGES);
+  const [outputFormat, setOutputFormat] = useState<ImageOutputFormat>("png");
   const activeProvider = settings?.defaultProvider ?? "nano-banana";
   const activeOptions = optionsByProvider[activeProvider];
   const referenceImages = referenceImagesByProvider[activeProvider];
+  const canGenerateGif = settings ? supportsGifOutput(
+    activeProvider,
+    settings.defaultModel,
+    settingsPlatformForProvider(settings, activeProvider),
+  ) : false;
+  const usesHiggsfieldGifDefaults = canGenerateGif && outputFormat === "gif" &&
+    settings?.openaiApiPlatform === "higgsfield";
 
   const setActiveOption = useCallback(
     <K extends keyof GenerationOptionState>(key: K, value: GenerationOptionState[K]) => {
@@ -176,13 +184,16 @@ export function useGeneration({
       outputTemplate: settings.outputTemplate,
       baseUrl: baseUrlForSettings(settings),
       options: {
-        aspectRatio: activeOptions.aspectRatio,
-        imageSize: activeOptions.imageSize,
+        ...(usesHiggsfieldGifDefaults ? {} : {
+          aspectRatio: activeOptions.aspectRatio,
+          imageSize: activeOptions.imageSize,
+        }),
         temperature: activeOptions.temperature,
         topP: activeOptions.topP,
         thinkingLevel: activeOptions.thinkingLevel,
         quality: activeOptions.quality,
         unlimited: shouldRequestUnlimited(settings, activeOptions),
+        ...(canGenerateGif && outputFormat === "gif" ? { outputFormat } : {}),
       },
     };
 
@@ -190,17 +201,23 @@ export function useGeneration({
     enqueueTask({ id: taskId, mediaType: "image", request, settings });
   }, [
     activeOptions,
+    canGenerateGif,
     enqueueTask,
     getPrompt,
     getPromptSnapshot,
+    outputFormat,
     referenceImages,
     settings,
+    usesHiggsfieldGifDefaults,
   ]);
 
   return {
     aspectRatio: activeOptions.aspectRatio,
     batchCount: activeOptions.batchCount,
     imageSize: activeOptions.imageSize,
+    outputFormat,
+    canGenerateGif,
+    usesHiggsfieldGifDefaults,
     quality: activeOptions.quality,
     temperature: activeOptions.temperature,
     thinkingLevel: activeOptions.thinkingLevel,
@@ -213,6 +230,7 @@ export function useGeneration({
     setAspectRatio,
     setBatchCount,
     setImageSize,
+    setOutputFormat,
     setQuality,
     setReferenceImages,
     setTemperature,

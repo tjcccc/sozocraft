@@ -1,7 +1,7 @@
 import { SlidersHorizontal } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
-import type { AppSettings, ReferenceImageInput } from "../types";
+import type { AppSettings, ImageOutputFormat, ReferenceImageInput } from "../types";
 import type { LightboxImage } from "./ImageLightbox";
 import {
   GPT_IMAGE_PLATFORM_MODELS,
@@ -36,6 +36,10 @@ export function GenerationPanel(props: {
   setAspectRatio: (value: string) => void;
   imageSize: string;
   setImageSize: (value: string) => void;
+  canGenerateGif: boolean;
+  outputFormat: ImageOutputFormat;
+  setOutputFormat: (value: ImageOutputFormat) => void;
+  usesHiggsfieldGifDefaults: boolean;
   temperature: number;
   setTemperature: (value: number) => void;
   topP: number;
@@ -160,7 +164,7 @@ export function GenerationPanel(props: {
             ))}
           </select>
         </Field>
-        {aspectRatios.length > 0 ? (
+        {aspectRatios.length > 0 && !props.usesHiggsfieldGifDefaults ? (
           <Field label="Aspect Ratio">
             <select value={props.aspectRatio} onChange={(event) => props.setAspectRatio(event.target.value)}>
               {aspectRatios.map((ratio) => (
@@ -171,7 +175,7 @@ export function GenerationPanel(props: {
             </select>
           </Field>
         ) : null}
-        {imageSizes ? (
+        {imageSizes && !props.usesHiggsfieldGifDefaults ? (
           <Field label="Image Size">
             <select value={props.imageSize} onChange={(event) => props.setImageSize(event.target.value)}>
               {imageSizes.map((size) => (
@@ -214,6 +218,17 @@ export function GenerationPanel(props: {
                   {qualityLevelDisplayName(level)}
                 </option>
               ))}
+            </select>
+          </Field>
+        ) : null}
+        {props.canGenerateGif ? (
+          <Field label="Output Format">
+            <select
+              value={props.outputFormat}
+              onChange={(event) => props.setOutputFormat(event.target.value === "gif" ? "gif" : "png")}
+            >
+              <option value="png">PNG</option>
+              <option value="gif">Animated GIF</option>
             </select>
           </Field>
         ) : null}

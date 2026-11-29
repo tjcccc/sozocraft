@@ -6,8 +6,8 @@ use super::{
 };
 use crate::{
     filename_template::resolve_output_path,
-    local_config,
-    models::{AppSettings, GenerationRequest},
+    image_meta, local_config,
+    models::{AppSettings, GenerationRequest, ImageOutputFormat},
 };
 use chrono::Local;
 use serde_json::json;
@@ -17,8 +17,10 @@ use uuid::Uuid;
 pub(super) async fn execute(options: GenerateImage) -> Result<(), String> {
     let settings = local_config::load_settings(AppSettings::default());
     let request = image_request::build(&options, &settings)?;
+    let format = request.options.output_format();
+    let extension = format.extension();
     if let Some(path) = &options.output {
-        validate_output(path, "png")?;
+        validate_output(path, extension)?;
     }
     let platform = crate::generation_platform(&request, &settings);
     if options.dry_run {
@@ -32,7 +34,7 @@ pub(super) async fn execute(options: GenerateImage) -> Result<(), String> {
     let request_id = Uuid::new_v4().to_string();
     let timestamp = Local::now();
     let path = output_path(&options, &request, &settings, &request_id, timestamp, 1)?;
-    let first_output = Output::for_path(path, "png")?;
+    let first_output = Output::for_path(path, extension)?;
     // This local ID records the attempt; it is not a resumable provider operation.
     emit(
         &json!({"status":"started", "mediaType":"image", "provider":request.provider,
@@ -47,12 +49,20 @@ pub(super) async fn execute(options: GenerateImage) -> Result<(), String> {
     let mut first_output = Some(first_output);
     let mut paths = Vec::new();
     for (index, image) in response.images.into_iter().enumerate() {
-        let decoded = image_request::decode_image(&image.bytes)?;
-        let (width, height) = (decoded.width(), decoded.height());
-        let mut png = Vec::new();
-        decoded
-            .write_to(&mut Cursor::new(&mut png), image::ImageFormat::Png)
-            .map_err(|_| "Cannot encode generated PNG.")?;
+        let (bytes, (width, height)) = match format {
+            ImageOutputFormat::Gif => {
+                let dimensions = image_meta::animated_gif_dimensions(&image.bytes)?;
+                (image.bytes, dimensions)
+            }
+            ImageOutputFormat::Png => {
+                let decoded = image_request::decode_image(&image.bytes)?;
+                let mut png = Vec::new();
+                decoded
+                    .write_to(&mut Cursor::new(&mut png), image::ImageFormat::Png)
+                    .map_err(|_| "Cannot encode generated PNG.")?;
+                (png, (decoded.width(), decoded.height()))
+            }
+        };
         let output = if let Some(output) = first_output.take() {
             output
         } else {
@@ -65,15 +75,15 @@ pub(super) async fn execute(options: GenerateImage) -> Result<(), String> {
                     timestamp,
                     index + 1,
                 )?,
-                "png",
+                extension,
             )?
         };
-        fs::write(&output.partial, &png).map_err(|_| "Cannot write generated PNG.")?;
+        fs::write(&output.partial, &bytes).map_err(|_| "Cannot write generated image.")?;
         output.publish()?;
         emit(
             &json!({"status":"image", "mediaType":"image", "provider":request.provider,
             "model":request.model, "requestId":request_id, "index":index+1,
-            "outputPath":output.final_path, "bytes":png.len(), "width":width, "height":height}),
+            "outputPath":output.final_path, "bytes":bytes.len(), "width":width, "height":height}),
         )?;
         paths.push(output.final_path.clone());
     }
@@ -104,6 +114,7 @@ fn output_path(
     timestamp: chrono::DateTime<Local>,
     index: usize,
 ) -> Result<PathBuf, String> {
+    let extension = request.options.output_format().extension();
     if let Some(path) = &options.output {
         if index == 1 {
             return Ok(path.clone());
@@ -112,7 +123,7 @@ fn output_path(
             .file_stem()
             .and_then(|value| value.to_str())
             .ok_or("Invalid output filename.")?;
-        return Ok(path.with_file_name(format!("{stem}_{index:03}.png")));
+        return Ok(path.with_file_name(format!("{stem}_{index:03}.{extension}")));
     }
     resolve_output_path(
         &settings.output_directory,
@@ -121,7 +132,7 @@ fn output_path(
         crate::filename_model(&request.model),
         &format!("{index:03}"),
         &request_id[..6],
-        "png",
+        extension,
         timestamp,
     )
     .map_err(|error| error.to_string())

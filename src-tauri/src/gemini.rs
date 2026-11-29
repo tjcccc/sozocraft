@@ -541,6 +541,7 @@ mod tests {
                 thinking_level: Some("high".to_string()),
                 quality: None,
                 unlimited: None,
+                output_format: None,
             },
             base_url: None,
         }
